@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tesla Pad — TV e Video</title>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+<style>
+:root{--bg:#05070c;--panel:#0b1624;--panel2:#102238;--line:#27445f;--text:#f4f7fb;--muted:#9db2c7;--blue:#35a7ff;--blue2:#087fd1;--red:#e82127;--green:#22c55e}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:radial-gradient(circle at 82% 0,#1d6fb8 0,#0a2440 30%,#050b16 68%);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif}body:before{content:"";position:fixed;width:760px;height:760px;border-radius:50%;right:-260px;top:-420px;background:radial-gradient(circle,rgba(85,199,255,.34),transparent 65%);pointer-events:none}
+button,input,select{font:inherit}button{cursor:pointer}.app{min-height:100vh;display:flex;flex-direction:column}
+header{height:82px;display:flex;align-items:center;gap:22px;padding:14px 28px;background:rgba(6,16,29,.62);border-bottom:1px solid rgba(255,255,255,.12);position:sticky;top:0;z-index:20;backdrop-filter:blur(18px)}
+.brand{font-size:30px;font-weight:950;letter-spacing:.12em;white-space:nowrap}.brand b{color:var(--blue)}.brand small{display:block;font-size:12px;letter-spacing:.22em;color:var(--muted);margin-top:2px}
+.search{flex:1;max-width:620px;margin-left:auto;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:0 18px}.search input{width:100%;height:50px;background:transparent;border:0;outline:0;color:white;font-size:18px}.clock{text-align:right;min-width:118px}.clock b{font-size:25px}.clock span{display:block;color:var(--muted);font-size:13px;text-transform:capitalize}
+main{flex:1;padding:26px;max-width:1680px;width:100%;margin:auto}.view{display:none}.view.active{display:block}
+.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin:4px 0 24px}.hero h1{font-size:clamp(38px,5vw,68px);line-height:1;margin:0}.hero p{color:#c2d4e6;font-size:20px;margin:12px 0 0}.badge{border:1px solid #2f628e;background:#0b2239;color:#bfe5ff;border-radius:999px;padding:12px 18px;font-weight:850;white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}.tile{min-height:205px;text-align:left;color:white;border:1px solid rgba(255,255,255,.16);border-radius:26px;padding:26px;background:linear-gradient(145deg,rgba(255,255,255,.11),rgba(255,255,255,.03));box-shadow:inset 0 1px rgba(255,255,255,.16),0 20px 45px rgba(0,0,0,.42);backdrop-filter:blur(18px);transition:.18s;position:relative}.tile:hover,.tile:focus{transform:translateY(-3px);border-color:#55c7ff;outline:none}.tile.wide{grid-column:span 2;background:linear-gradient(135deg,rgba(17,120,189,.82),rgba(10,43,74,.82))}.tile.red,.tile.green{background:linear-gradient(145deg,rgba(255,255,255,.11),rgba(255,255,255,.03))}
+.tag{position:absolute;right:18px;top:18px;border-radius:999px;padding:7px 11px;font-size:12px;font-weight:950;letter-spacing:.12em;background:rgba(255,255,255,.14);color:#dff4ff}
+.tile.fullscreen{grid-column:span 2;background:linear-gradient(135deg,#00a6ff,#075b9d);border:2px solid #8bdcff;box-shadow:0 0 42px rgba(0,166,255,.42)}.tile.fullscreen .icon{font-size:68px}.tile.fullscreen h2{font-size:40px}
+.icon{font-size:52px;line-height:1;margin-bottom:18px}.tile h2{font-size:31px;margin:0 0 8px}.tile p{color:#b8cadd;font-size:18px;line-height:1.4;margin:0}
+.toolbar{display:flex;align-items:center;gap:14px;margin-bottom:20px}.back,.btn{border:1px solid var(--line);background:#0d1d30;color:white;border-radius:999px;padding:13px 20px;font-weight:900}.btn.primary{background:var(--blue2);border-color:var(--blue)}.btn.danger{background:#3a1014;border-color:#7f1d24}.toolbar h1{font-size:42px;margin:0}.spacer{flex:1}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}.chip{border:1px solid var(--line);background:#0b1a2b;color:#c7d8e9;border-radius:999px;padding:11px 17px;font-weight:850}.chip.active{background:var(--blue2);color:white;border-color:var(--blue)}
+.channels{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}.channel{min-height:170px;text-align:left;color:white;background:linear-gradient(145deg,#10263d,#081524);border:1px solid #294862;border-radius:22px;padding:20px;position:relative}.channel:hover{border-color:var(--blue)}.channel img{width:72px;height:72px;object-fit:contain;border-radius:16px;background:rgba(255,255,255,.08);padding:8px}.channel .fallback{width:72px;height:72px;border-radius:16px;background:#12385c;display:grid;place-items:center;font-size:34px}.channel h3{font-size:23px;margin:14px 0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.channel p{color:var(--muted);margin:0}.fav{position:absolute;right:14px;top:14px;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:#07111e;color:#dbeafe;font-size:24px}.fav.on{color:#ffd43b;border-color:#ffd43b}
+.empty{border:1px dashed #365a7c;border-radius:24px;padding:42px;text-align:center;color:#b8cadd;background:rgba(8,20,34,.65)}.empty h2{color:white;font-size:32px}
+.forms{display:grid;grid-template-columns:1fr 1fr;gap:20px}.form{background:rgba(10,24,40,.92);border:1px solid var(--line);border-radius:24px;padding:26px}.form h2{font-size:30px;margin:0 0 8px}.form p{color:var(--muted);line-height:1.5}.form label{display:block;font-weight:850;margin:18px 0 8px}.form input{width:100%;height:56px;border-radius:14px;border:1px solid var(--line);background:#06111e;color:white;padding:0 16px;font-size:17px}.form .btn{margin-top:22px;width:100%;height:58px;font-size:18px}.source{display:flex;justify-content:space-between;gap:16px;align-items:center;background:#0b1c2f;border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:14px}.source small{color:var(--muted);display:block;margin-top:4px;word-break:break-all}
+.notice{margin-top:20px;background:#102238;border:1px solid #2c587e;border-radius:18px;padding:18px;color:#cfe6f8;line-height:1.55}.error{background:#351116;border-color:#7f1d24;color:#ffd7da}
+.player{position:fixed;inset:0;background:#000;z-index:50;display:none}.player.open{display:block}.player video{width:100%;height:100%;background:#000}.playerbar{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:14px;padding:20px 24px;background:linear-gradient(#000c,transparent);z-index:2}.playerbar h2{margin:0;font-size:30px;text-shadow:0 2px 12px #000}.playerbar button{border:1px solid #ffffff55;background:#000a;color:white;border-radius:999px;padding:12px 18px;font-weight:900}.status{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#000b;border:1px solid #ffffff33;border-radius:18px;padding:20px 26px;font-size:20px;display:none;max-width:80%;text-align:center}
+footer{padding:18px 28px;color:#7f95ab;display:flex;justify-content:space-between;border-top:1px solid #162a40;background:rgba(4,8,14,.75)}
+.lock{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 82% 0,#1d6fb8 0,#0a2440 34%,#050b16 72%)}.lock.hidden{display:none}.lockcard{width:min(520px,100%);background:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.2);border-radius:30px;padding:38px;box-shadow:inset 0 1px rgba(255,255,255,.18),0 30px 80px rgba(0,0,0,.5);backdrop-filter:blur(20px);text-align:center}.lockcard .brand{font-size:34px}.lockcard h1{font-size:42px;margin:24px 0 10px}.lockcard p{color:#c2d4e6;line-height:1.5}.lockcard input[type=password]{width:100%;height:64px;margin-top:22px;border-radius:16px;border:1px solid rgba(255,255,255,.24);background:rgba(3,12,22,.72);color:white;padding:0 18px;font-size:22px;text-align:center;outline:none}.lockcard input:focus{border-color:#55c7ff;box-shadow:0 0 0 4px rgba(85,199,255,.18)}.lockcard button{width:100%;height:64px;margin-top:16px;border:2px solid #8bdcff;border-radius:16px;background:linear-gradient(135deg,#00a6ff,#075b9d);color:white;font-size:21px;font-weight:950;box-shadow:0 0 36px rgba(0,166,255,.38)}.remember{display:flex;justify-content:center;gap:10px;align-items:center;margin-top:18px;color:#c2d4e6;font-weight:750}.lockerror{min-height:24px;color:#ffb4b8;font-weight:850;margin-top:14px}
+@media(max-width:1100px){.grid,.channels{grid-template-columns:repeat(2,1fr)}.forms{grid-template-columns:1fr}header{height:auto;flex-wrap:wrap}.search{order:3;flex-basis:100%;max-width:none}}
+@media(max-width:620px){main{padding:16px}.grid,.channels{grid-template-columns:1fr}.tile.wide,.tile.fullscreen{grid-column:span 1}.hero{align-items:flex-start;flex-direction:column}.brand{font-size:24px}.clock{min-width:90px}}
+</style>
+</head>
+<body>
+<div id="lock" class="lock">
+  <form id="lockForm" class="lockcard">
+    <div class="brand">TΞSLA <b>PAD</b></div>
+    <h1>Accesso protetto</h1>
+    <p>Inserisci la password per aprire Tesla Pad.</p>
+    <input id="lockPassword" type="password" autocomplete="current-password" placeholder="Password" required autofocus>
+    <label class="remember"><input id="lockRemember" type="checkbox"> Ricorda questo dispositivo</label>
+    <button>Apri Tesla Pad</button>
+    <div id="lockError" class="lockerror"></div>
+  </form>
+</div>
+<div class="app">
+<header>
+  <div class="brand">TΞSLA <b>PAD</b><small>ZAIR78 · TV E VIDEO</small></div>
+  <div class="search">⌕ <input id="search" placeholder="Cerca canale, categoria o video"></div>
+  <div class="clock"><b id="time">--:--</b><span id="date"></span></div>
+</header>
+<main>
+  <section id="home" class="view active">
+    <div class="hero"><div><h1 id="greeting">Buonasera, Michele</h1></div><div class="badge">Model 3 · ZAIR78</div></div>
+    <div class="grid">
+      <button class="tile wide" data-open="channels" data-filter="Tutti"><span class="tag">LIVE</span><div class="icon">▣</div><h2>TV in diretta</h2><p>Canali dalle tue fonti e contenuti demo</p></button>
+      <button class="tile red" id="youtubeTile"><div class="icon">▶</div><h2>YouTube</h2><p>Video e musica</p></button>
+      <button class="tile green" data-open="channels" data-filter="Radio"><div class="icon">♫</div><h2>Radio</h2><p>Stazioni in streaming</p></button>
+      <button class="tile" data-open="favorites"><span class="tag">★</span><div class="icon">★</div><h2>Preferiti</h2><p>Accesso rapido ai tuoi canali</p></button>
+      <button class="tile" data-open="sources"><div class="icon">⚙</div><h2>Fonti</h2><p>Aggiungi M3U o Xtream</p></button>
+      <button class="tile fullscreen" id="fullscreenTile"><span class="tag">PADDONE</span><div class="icon">⛶</div><h2>Schermo intero</h2><p>Massimizza Tesla Pad sul paddone</p></button>
+    </div>
+  </section>
+
+  <section id="channels" class="view">
+    <div class="toolbar"><button class="back" data-home>← Home</button><h1 id="channelsTitle">TV in diretta</h1><div class="spacer"></div><button class="btn" data-open="sources">+ Fonte</button></div>
+    <div id="filters" class="filters"></div>
+    <div id="channelGrid" class="channels"></div>
+  </section>
+
+  <section id="favorites" class="view">
+    <div class="toolbar"><button class="back" data-home>← Home</button><h1>Preferiti</h1></div>
+    <div id="favoriteGrid" class="channels"></div>
+  </section>
+
+  <section id="sources" class="view">
+    <div class="toolbar"><button class="back" data-home>← Home</button><h1>Le mie fonti</h1></div>
+    <div class="forms">
+      <form class="form" id="m3uForm">
+        <h2>Playlist M3U</h2><p>Incolla l'indirizzo della tua playlist. Viene salvata solo in questo browser.</p>
+        <label>Nome</label><input id="m3uName" placeholder="La mia TV" required>
+        <label>URL M3U / M3U8</label><input id="m3uUrl" type="url" placeholder="https://..." required>
+        <button class="btn primary">Aggiungi e carica</button>
+        <label>Oppure importa file M3U</label><input id="m3uFile" type="file" accept=".m3u,.m3u8,text/plain">
+      </form>
+      <form class="form" id="xtreamForm">
+        <h2>Xtream Codes</h2><p>Server, utente e password restano solo in questo browser. Non inviarli in chat.</p>
+        <label>Nome</label><input id="xName" placeholder="Il mio provider" required>
+        <label>Server</label><input id="xServer" type="url" placeholder="https://server.example:8080" required>
+        <label>Username</label><input id="xUser" autocomplete="username" required>
+        <label>Password</label><input id="xPass" type="password" autocomplete="current-password" required>
+        <button class="btn primary">Collega Xtream</button>
+      </form>
+    </div>
+    <div id="sourceMessage"></div>
+    <div id="sourceList"></div>
+    <div class="notice">Alcuni provider bloccano la lettura diretta dal browser per CORS o limitano gli accessi per dispositivo/IP. In quel caso serve un piccolo proxy personale sul tuo PC/NUC; Tesla Pad segnalerà l'errore senza inventare canali.</div>
+  </section>
+</main>
+<footer><span>Tesla Pad · grafica originale ZAIR78</span><span id="count"></span></footer>
+</div>
+
+<div id="player" class="player">
+  <div class="playerbar"><button id="closePlayer">← Indietro</button><h2 id="playerTitle"></h2><div class="spacer"></div><button id="playerFav">★ Preferito</button><button id="playerFull">⛶ Schermo intero</button></div>
+  <video id="video" controls autoplay playsinline></video>
+  <div id="playerStatus" class="status"></div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const LOCK_SALT='a66bfe597897aedf3dea19eca06567a2',LOCK_HASH='61ad1de3ab34004cc5a6a04d8c1a3870d94f9972dbda8db992a74758e683eb7c';
+async function sha256(text){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function unlock(){sessionStorage.setItem('teslapad_unlocked','1');$('#lock').classList.add('hidden')}
+if(sessionStorage.getItem('teslapad_unlocked')==='1'||localStorage.getItem('teslapad_remember')==='1')$('#lock').classList.add('hidden');
+$('#lockForm').onsubmit=async e=>{e.preventDefault();const ok=await sha256(LOCK_SALT+$('#lockPassword').value)===LOCK_HASH;if(!ok){$('#lockError').textContent='Password non corretta';$('#lockPassword').select();return}if($('#lockRemember').checked)localStorage.setItem('teslapad_remember','1');unlock();autoFullscreen()};
+const demo=[
+ {name:'Demo Live 1',group:'Demo',url:'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',logo:''},
+ {name:'Demo Video',group:'Demo',url:'https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8',logo:''},
+ {name:'SomaFM Groove Salad',group:'Radio',url:'https://ice1.somafm.com/groovesalad-128-mp3',logo:''},
+ {name:'SomaFM Drone Zone',group:'Radio',url:'https://ice1.somafm.com/dronezone-128-mp3',logo:''}
+];
+let sources=JSON.parse(localStorage.getItem('teslapad_sources')||'[]');
+let favorites=new Set(JSON.parse(localStorage.getItem('teslapad_favorites')||'[]'));
+let channels=[...demo], activeFilter='Tutti', current=null, hls=null;
+
+function save(){localStorage.setItem('teslapad_sources',JSON.stringify(sources));localStorage.setItem('teslapad_favorites',JSON.stringify([...favorites]))}
+function key(c){return c.url}
+function show(id){$$('.view').forEach(v=>v.classList.toggle('active',v.id===id));window.scrollTo(0,0);if(id==='channels')renderChannels();if(id==='favorites')renderFavorites();if(id==='sources')renderSources()}
+function esc(s){return String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+function card(c){
+ const fav=favorites.has(key(c));
+ return `<article class="channel" tabindex="0" data-url="${esc(c.url)}">
+  <button class="fav ${fav?'on':''}" data-fav="${esc(c.url)}" aria-label="Preferito">★</button>
+  ${c.logo?`<img src="${esc(c.logo)}" onerror="this.outerHTML='<div class=fallback>▣</div>'">`:'<div class="fallback">▣</div>'}
+  <h3>${esc(c.name)}</h3><p>${esc(c.group||'Canali')}</p></article>`;
+}
+function bindCards(root){
+ root.querySelectorAll('.channel').forEach(el=>el.onclick=e=>{if(e.target.closest('[data-fav]'))return;const c=channels.find(x=>x.url===el.dataset.url);if(c)play(c)});
+ root.querySelectorAll('[data-fav]').forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.fav;favorites.has(k)?favorites.delete(k):favorites.add(k);save();renderChannels();renderFavorites()});
+}
+function renderFilters(){
+ const groups=['Tutti',...new Set(channels.map(c=>c.group||'Canali'))];
+ $('#filters').innerHTML=groups.map(g=>`<button class="chip ${g===activeFilter?'active':''}" data-group="${esc(g)}">${esc(g)}</button>`).join('');
+ $$('#filters .chip').forEach(b=>b.onclick=()=>{activeFilter=b.dataset.group;renderChannels()});
+}
+function renderChannels(){
+ renderFilters();
+ const q=$('#search').value.trim().toLowerCase();
+ const list=channels.filter(c=>(activeFilter==='Tutti'||c.group===activeFilter)&&(!q||(c.name+' '+c.group).toLowerCase().includes(q)));
+ $('#channelsTitle').textContent=activeFilter==='Tutti'?'TV in diretta':activeFilter;
+ $('#channelGrid').innerHTML=list.length?list.map(card).join(''):'<div class="empty"><h2>Nessun canale</h2><p>Aggiungi una fonte M3U o Xtream, oppure cambia ricerca.</p></div>';
+ bindCards($('#channelGrid'));updateCount();
+}
+function renderFavorites(){
+ const list=channels.filter(c=>favorites.has(key(c)));
+ $('#favoriteGrid').innerHTML=list.length?list.map(card).join(''):'<div class="empty"><h2>Nessun preferito</h2><p>Tocca la stella su un canale per salvarlo qui.</p></div>';
+ bindCards($('#favoriteGrid'));
+}
+function renderSources(){
+ $('#sourceList').innerHTML=sources.length?sources.map((s,i)=>`<div class="source"><div><b>${esc(s.name)}</b><small>${esc(s.type)} · ${s.count||0} canali</small></div><div><button class="btn" data-reload="${i}">Ricarica</button> <button class="btn danger" data-delete="${i}">Elimina</button></div></div>`).join(''):'<div class="notice">Nessuna fonte personale aggiunta. Sono attivi solo i contenuti demo.</div>';
+ $$('[data-reload]').forEach(b=>b.onclick=()=>loadSource(sources[+b.dataset.reload],true));
+ $$('[data-delete]').forEach(b=>b.onclick=()=>{sources.splice(+b.dataset.delete,1);save();rebuild();renderSources()});
+}
+function rebuild(){channels=[...demo,...sources.flatMap(s=>s.channels||[])];updateCount()}
+function updateCount(){$('#count').textContent=channels.length+' canali disponibili'}
+function parseM3U(text,fallbackGroup='Canali'){
+ const lines=text.split(/\r?\n/),out=[];let meta=null;
+ for(const raw of lines){const line=raw.trim();if(!line)continue;
+  if(line.startsWith('#EXTINF')){
+   const name=line.includes(',')?line.slice(line.lastIndexOf(',')+1).trim():'Canale';
+   const group=(line.match(/group-title="([^"]*)"/i)||[])[1]||fallbackGroup;
+   const logo=(line.match(/tvg-logo="([^"]*)"/i)||[])[1]||'';
+   meta={name,group,logo};
+  }else if(!line.startsWith('#')&&meta){out.push({...meta,url:line});meta=null}
+ }
+ return out;
+}
+async function fetchPlaylist(url){
+ const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return parseM3U(await r.text());
+}
+async function loadSource(source,announce=false){
+ try{
+  const list=await fetchPlaylist(source.url);source.channels=list;source.count=list.length;save();rebuild();renderSources();renderChannels();
+  if(announce)message(`Fonte "${source.name}" caricata: ${list.length} canali.`);
+  return list;
+ }catch(e){message(`Non riesco a leggere "${source.name}": ${e.message}. Possibile blocco CORS/provider.`,true);throw e}
+}
+function message(text,error=false){$('#sourceMessage').innerHTML=`<div class="notice ${error?'error':''}">${esc(text)}</div>`}
+async function addSource(source){sources.push(source);save();try{await loadSource(source,true);show('channels')}catch(e){renderSources()}}
+$('#m3uForm').onsubmit=async e=>{e.preventDefault();await addSource({name:$('#m3uName').value.trim(),type:'M3U',url:$('#m3uUrl').value.trim(),channels:[],count:0})};
+$('#m3uFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const list=parseM3U(await f.text());const s={name:f.name,type:'File M3U',url:'',channels:list,count:list.length};sources.push(s);save();rebuild();message(`File caricato: ${list.length} canali.`);renderSources()};
+$('#xtreamForm').onsubmit=async e=>{e.preventDefault();const server=$('#xServer').value.trim().replace(/\/$/,'');const u=encodeURIComponent($('#xUser').value.trim()),p=encodeURIComponent($('#xPass').value);const url=`${server}/get.php?username=${u}&password=${p}&type=m3u_plus&output=m3u8`;await addSource({name:$('#xName').value.trim(),type:'Xtream',url,channels:[],count:0})};
+
+function play(c){
+ current=c;$('#playerTitle').textContent=c.name;$('#player').classList.add('open');$('#playerFav').textContent=favorites.has(key(c))?'★ Salvato':'☆ Preferito';
+ const v=$('#video'),st=$('#playerStatus');st.style.display='block';st.textContent='Caricamento…';
+ if(hls){hls.destroy();hls=null}v.removeAttribute('src');v.load();
+ const fail=()=>{st.style.display='block';st.textContent='Stream non riproducibile in questo browser. Controlla fonte, rete o formato.'};
+ v.oncanplay=()=>{st.style.display='none';v.play().catch(()=>{})};v.onerror=fail;
+ if(c.url.includes('.m3u8')&&window.Hls&&Hls.isSupported()){hls=new Hls({enableWorker:true});hls.loadSource(c.url);hls.attachMedia(v);hls.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal)fail()})}
+ else{v.src=c.url}
+}
+function closePlayer(){const v=$('#video');v.pause();v.removeAttribute('src');v.load();if(hls)hls.destroy();hls=null;$('#player').classList.remove('open')}
+$('#closePlayer').onclick=closePlayer;
+$('#playerFav').onclick=()=>{if(!current)return;const k=key(current);favorites.has(k)?favorites.delete(k):favorites.add(k);save();$('#playerFav').textContent=favorites.has(k)?'★ Salvato':'☆ Preferito'};
+async function fullscreen(el=document.documentElement){try{if(document.fullscreenElement)await document.exitFullscreen();else await el.requestFullscreen()}catch(e){}}
+$('#fullscreenTile').onclick=()=>fullscreen();$('#playerFull').onclick=()=>fullscreen($('#player'));
+$('#youtubeTile').onclick=()=>window.open('https://www.youtube.com/','_blank');
+$$('[data-open]').forEach(b=>b.onclick=()=>{if(b.dataset.filter)activeFilter=b.dataset.filter;show(b.dataset.open)});
+$$('[data-home]').forEach(b=>b.onclick=()=>show('home'));
+$('#search').oninput=()=>{if(!$('#channels').classList.contains('active'))show('channels');else renderChannels()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#player').classList.contains('open'))closePlayer()});
+async function autoFullscreen(){if(!document.fullscreenElement)await fullscreen()}
+window.addEventListener('load',()=>{autoFullscreen()});
+document.addEventListener('pointerdown',()=>{autoFullscreen()},{once:true});
+document.addEventListener('keydown',()=>{autoFullscreen()},{once:true});
+function tick(){const d=new Date(),h=d.getHours();$('#greeting').textContent=(h<12?'Buongiorno':h<18?'Buon pomeriggio':'Buonasera')+', Michele';$('#time').textContent=d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});$('#date').textContent=d.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})}
+tick();setInterval(tick,30000);rebuild();renderChannels();renderFavorites();renderSources();
+sources.filter(s=>s.url&&!(s.channels||[]).length).forEach(s=>loadSource(s).catch(()=>{}));
+</script>
+</body></html>
