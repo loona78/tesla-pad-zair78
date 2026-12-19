@@ -138,7 +138,7 @@ async function idbSet(k,v){const db=await idb();return new Promise((res,rej)=>{c
 async function idbGet(k){const db=await idb();return new Promise((res,rej)=>{const q=db.transaction('files').objectStore('files').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
 async function idbDel(k){const db=await idb();return new Promise((res,rej)=>{const t=db.transaction('files','readwrite');t.objectStore('files').delete(k);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
 function key(c){return c.url}
-function sectionOf(c){const t=((c.group||'')+' '+(c.name||'')+' '+(c.url||'')).toLowerCase();if(/radio|somafm/.test(t))return'radio';if(/serie|series|season|stagione|episod|\bs\d{1,2}e\d{1,3}\b|\d+x\d+/.test(t))return'series';if(/film|movie|vod|cinema|\.mp4($|\?)/.test(t))return'film';return'live'}
+function sectionOf(c){const g=(c.group||'').toLowerCase(),n=(c.name||'').toLowerCase(),u=(c.url||'').toLowerCase();if(/radio|somafm/.test(g+' '+n))return'radio';if(/\/series\//.test(u)||/\bs\d{1,2}\s*e\d{1,3}\b/.test(n)||/stagione\s*\d|season\s*\d/.test(g+' '+n)||/^(serie tv|tv series|series|seriale)\b/.test(g))return'series';if(/\/movie\//.test(u)||/\.(mp4|mkv|avi)($|\?)/.test(u)||/^(film|movies|vod film|cinema vod)\b/.test(g))return'film';return'live'}
 function sectionTitle(){return{live:'TV in diretta',film:'Film',series:'Serie TV',radio:'Radio'}[activeSection]}
 function show(id){$$('.view').forEach(v=>v.classList.toggle('active',v.id===id));window.scrollTo(0,0);if(id==='channels')renderChannels();if(id==='favorites')renderFavorites();if(id==='sources')renderSources()}
 function esc(s){return String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
