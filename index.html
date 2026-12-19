@@ -227,7 +227,7 @@ function play(c){
   if(hls){hls.destroy();hls=null}v.removeAttribute('src');v.load();
   const isHls=/\.m3u8/i.test(variants[Math.min(index,variants.length-1)])||streamUrl.includes('.m3u8');
   if(isHls&&window.Hls&&Hls.isSupported()){
-   hls=new Hls({enableWorker:true,manifestLoadingTimeOut:15000,levelLoadingTimeOut:15000,fragLoadingTimeOut:20000});
+   hls=new Hls({enableWorker:true,manifestLoadingTimeOut:45000,levelLoadingTimeOut:45000,fragLoadingTimeOut:60000});
    hls.loadSource(streamUrl);hls.attachMedia(v);
    hls.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal)fail((d.response&&d.response.code?'HTTP '+d.response.code+' ':'')+(d.details||d.type||'errore HLS'))});
   }else{v.src=streamUrl}
