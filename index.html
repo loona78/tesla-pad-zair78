@@ -211,11 +211,28 @@ function play(c){
  current=c;$('#playerTitle').textContent=c.name;$('#player').classList.add('open');$('#playerFav').textContent=favorites.has(key(c))?'★ Salvato':'☆ Preferito';
  const v=$('#video'),st=$('#playerStatus');st.style.display='block';st.textContent='Caricamento…';
  if(hls){hls.destroy();hls=null}v.removeAttribute('src');v.load();
- const fail=()=>{st.style.display='block';st.textContent='Stream non riproducibile in questo browser. Controlla fonte, rete o formato.'};
- v.oncanplay=()=>{st.style.display='none';v.play().catch(()=>{})};v.onerror=fail;
- const streamUrl=proxied(c.url,'stream');
- if(c.url.includes('.m3u8')&&window.Hls&&Hls.isSupported()){hls=new Hls({enableWorker:true});hls.loadSource(streamUrl);hls.attachMedia(v);hls.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal)fail()})}
- else{v.src=streamUrl}
+ const variants=[];
+ const add=u=>{if(u&&!variants.includes(u))variants.push(u)};
+ add(c.url);
+ if(/\.ts($|\?)/i.test(c.url))add(c.url.replace(/\.ts(?=$|\?)/i,'.m3u8'));
+ if(!/\.(m3u8|mp4|mp3|aac)($|\?)/i.test(c.url))add(c.url.replace(/\/?$/,'.m3u8'));
+ const attempts=[];
+ for(const u of variants){attempts.push(proxied(u,'stream'));if(u.startsWith('https://'))attempts.push(u)}
+ let index=0,lastError='';
+ const fail=msg=>{lastError=msg||lastError;if(index<attempts.length-1){index++;start();return}st.style.display='block';st.textContent='Canale non partito'+(lastError?': '+lastError:'')+'. Prova un altro canale o ricarica la fonte.'};
+ v.oncanplay=()=>{st.style.display='none';v.play().catch(()=>{})};
+ v.onerror=()=>fail('formato o rete non supportati');
+ function start(){
+  const streamUrl=attempts[index];st.style.display='block';st.textContent='Caricamento… tentativo '+(index+1)+'/'+attempts.length;
+  if(hls){hls.destroy();hls=null}v.removeAttribute('src');v.load();
+  const isHls=/\.m3u8/i.test(variants[Math.min(index,variants.length-1)])||streamUrl.includes('.m3u8');
+  if(isHls&&window.Hls&&Hls.isSupported()){
+   hls=new Hls({enableWorker:true,manifestLoadingTimeOut:15000,levelLoadingTimeOut:15000,fragLoadingTimeOut:20000});
+   hls.loadSource(streamUrl);hls.attachMedia(v);
+   hls.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal)fail((d.response&&d.response.code?'HTTP '+d.response.code+' ':'')+(d.details||d.type||'errore HLS'))});
+  }else{v.src=streamUrl}
+ }
+ start();
 }
 function closePlayer(){const v=$('#video');v.pause();v.removeAttribute('src');v.load();if(hls)hls.destroy();hls=null;$('#player').classList.remove('open')}
 $('#closePlayer').onclick=closePlayer;
