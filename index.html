@@ -129,7 +129,7 @@ let sources=JSON.parse(localStorage.getItem('teslapad_sources')||'[]');
 let favorites=new Set(JSON.parse(localStorage.getItem('teslapad_favorites')||'[]'));
 let channels=[...demo], activeFilter='Tutti', current=null, hls=null;
 
-function save(){localStorage.setItem('teslapad_sources',JSON.stringify(sources));localStorage.setItem('teslapad_favorites',JSON.stringify([...favorites]))}
+function save(){try{const slim=sources.map(s=>s.url?{...s,channels:[]}:s);localStorage.setItem('teslapad_sources',JSON.stringify(slim))}catch(e){}try{localStorage.setItem('teslapad_favorites',JSON.stringify([...favorites]))}catch(e){}}
 function key(c){return c.url}
 function show(id){$$('.view').forEach(v=>v.classList.toggle('active',v.id===id));window.scrollTo(0,0);if(id==='channels')renderChannels();if(id==='favorites')renderFavorites();if(id==='sources')renderSources()}
 function esc(s){return String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
@@ -137,7 +137,7 @@ function card(c){
  const fav=favorites.has(key(c));
  return `<article class="channel" tabindex="0" data-url="${esc(c.url)}">
   <button class="fav ${fav?'on':''}" data-fav="${esc(c.url)}" aria-label="Preferito">★</button>
-  ${c.logo?`<img src="${esc(c.logo)}" onerror="this.outerHTML='<div class=fallback>▣</div>'">`:'<div class="fallback">▣</div>'}
+  ${c.logo?`<img loading="lazy" src="${esc(c.logo)}" onerror="this.outerHTML='<div class=fallback>▣</div>'">`:'<div class="fallback">▣</div>'}
   <h3>${esc(c.name)}</h3><p>${esc(c.group||'Canali')}</p></article>`;
 }
 function bindCards(root){
@@ -154,7 +154,8 @@ function renderChannels(){
  const q=$('#search').value.trim().toLowerCase();
  const list=channels.filter(c=>(activeFilter==='Tutti'||c.group===activeFilter)&&(!q||(c.name+' '+c.group).toLowerCase().includes(q)));
  $('#channelsTitle').textContent=activeFilter==='Tutti'?'TV in diretta':activeFilter;
- $('#channelGrid').innerHTML=list.length?list.map(card).join(''):'<div class="empty"><h2>Nessun canale</h2><p>Aggiungi una fonte M3U o Xtream, oppure cambia ricerca.</p></div>';
+ const shown=list.slice(0,240);
+ $('#channelGrid').innerHTML=list.length?shown.map(card).join('')+(list.length>shown.length?`<div class="empty"><h2>${list.length} canali</h2><p>Mostro i primi ${shown.length}: usa ricerca o categorie per trovare gli altri.</p></div>`:''):'<div class="empty"><h2>Nessun canale</h2><p>Aggiungi una fonte M3U o Xtream, oppure cambia ricerca.</p></div>';
  bindCards($('#channelGrid'));updateCount();
 }
 function renderFavorites(){
