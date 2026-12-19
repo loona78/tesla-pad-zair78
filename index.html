@@ -92,6 +92,12 @@ footer{padding:18px 28px;color:#7f95ab;display:flex;justify-content:space-betwee
         <button class="btn primary">Collega Xtream</button>
       </form>
     </div>
+    <div class="form" style="margin-top:20px">
+      <h2>Proxy personale</h2><p>Necessario se il provider è HTTP o blocca CORS. Il proxy resta tuo; token salvato solo in questo browser.</p>
+      <label>URL proxy</label><input id="proxyUrl" type="url" placeholder="https://tesla-pad-proxy.tuonome.workers.dev">
+      <label>Token proxy</label><input id="proxyToken" type="password" autocomplete="off" placeholder="Token personale">
+      <button class="btn primary" id="saveProxy">Salva proxy</button>
+    </div>
     <div id="sourceMessage"></div>
     <div id="sourceList"></div>
     <div class="notice">Alcuni provider bloccano la lettura diretta dal browser per CORS o limitano gli accessi per dispositivo/IP. In quel caso serve un piccolo proxy personale sul tuo PC/NUC; Tesla Pad segnalerà l'errore senza inventare canali.</div>
@@ -175,18 +181,27 @@ function parseM3U(text,fallbackGroup='Canali'){
  }
  return out;
 }
+function proxyBase(){return (localStorage.getItem('teslapad_proxy')||'').replace(/\/$/,'')}
+function proxied(url,kind='playlist'){
+ const base=proxyBase();if(!base)return url;
+ const token=localStorage.getItem('teslapad_proxy_token')||'';
+ return `${base}/${kind}?url=${encodeURIComponent(url)}${token?'&token='+encodeURIComponent(token):''}`;
+}
 async function fetchPlaylist(url){
- const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return parseM3U(await r.text());
+ if(location.protocol==='https:'&&url.startsWith('http://')&&!proxyBase())throw new Error('server HTTP bloccato dal browser HTTPS: serve proxy personale');
+ const r=await fetch(proxied(url),{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return parseM3U(await r.text());
 }
 async function loadSource(source,announce=false){
  try{
   const list=await fetchPlaylist(source.url);source.channels=list;source.count=list.length;save();rebuild();renderSources();renderChannels();
   if(announce)message(`Fonte "${source.name}" caricata: ${list.length} canali.`);
   return list;
- }catch(e){message(`Non riesco a leggere "${source.name}": ${e.message}. Possibile blocco CORS/provider.`,true);throw e}
+ }catch(e){message(`Non riesco a leggere "${source.name}": ${e.message}.`,true);throw e}
 }
 function message(text,error=false){$('#sourceMessage').innerHTML=`<div class="notice ${error?'error':''}">${esc(text)}</div>`}
-async function addSource(source){sources.push(source);save();try{await loadSource(source,true);show('channels')}catch(e){renderSources()}}
+async function addSource(source){const i=sources.findIndex(s=>s.url&&s.url===source.url);if(i>=0)sources[i]=source;else sources.push(source);save();try{await loadSource(source,true);show('channels')}catch(e){renderSources()}}
+$('#proxyUrl').value=localStorage.getItem('teslapad_proxy')||'';$('#proxyToken').value=localStorage.getItem('teslapad_proxy_token')||'';
+$('#saveProxy').onclick=()=>{localStorage.setItem('teslapad_proxy',$('#proxyUrl').value.trim());localStorage.setItem('teslapad_proxy_token',$('#proxyToken').value.trim());message('Proxy personale salvato. Ora ricarica la fonte Xtream/M3U.')};
 $('#m3uForm').onsubmit=async e=>{e.preventDefault();await addSource({name:$('#m3uName').value.trim(),type:'M3U',url:$('#m3uUrl').value.trim(),channels:[],count:0})};
 $('#m3uFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const list=parseM3U(await f.text());const s={name:f.name,type:'File M3U',url:'',channels:list,count:list.length};sources.push(s);save();rebuild();message(`File caricato: ${list.length} canali.`);renderSources()};
 $('#xtreamForm').onsubmit=async e=>{e.preventDefault();const server=$('#xServer').value.trim().replace(/\/$/,'');const u=encodeURIComponent($('#xUser').value.trim()),p=encodeURIComponent($('#xPass').value);const url=`${server}/get.php?username=${u}&password=${p}&type=m3u_plus&output=m3u8`;await addSource({name:$('#xName').value.trim(),type:'Xtream',url,channels:[],count:0})};
@@ -197,8 +212,9 @@ function play(c){
  if(hls){hls.destroy();hls=null}v.removeAttribute('src');v.load();
  const fail=()=>{st.style.display='block';st.textContent='Stream non riproducibile in questo browser. Controlla fonte, rete o formato.'};
  v.oncanplay=()=>{st.style.display='none';v.play().catch(()=>{})};v.onerror=fail;
- if(c.url.includes('.m3u8')&&window.Hls&&Hls.isSupported()){hls=new Hls({enableWorker:true});hls.loadSource(c.url);hls.attachMedia(v);hls.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal)fail()})}
- else{v.src=c.url}
+ const streamUrl=proxied(c.url,'stream');
+ if(c.url.includes('.m3u8')&&window.Hls&&Hls.isSupported()){hls=new Hls({enableWorker:true});hls.loadSource(streamUrl);hls.attachMedia(v);hls.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal)fail()})}
+ else{v.src=streamUrl}
 }
 function closePlayer(){const v=$('#video');v.pause();v.removeAttribute('src');v.load();if(hls)hls.destroy();hls=null;$('#player').classList.remove('open')}
 $('#closePlayer').onclick=closePlayer;
