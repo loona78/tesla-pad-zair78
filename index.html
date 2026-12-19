@@ -129,7 +129,12 @@ let sources=JSON.parse(localStorage.getItem('teslapad_sources')||'[]');
 let favorites=new Set(JSON.parse(localStorage.getItem('teslapad_favorites')||'[]'));
 let channels=[...demo], activeFilter='Tutti', current=null, hls=null;
 
-function save(){try{const slim=sources.map(s=>s.url?{...s,channels:[]}:s);localStorage.setItem('teslapad_sources',JSON.stringify(slim))}catch(e){}try{localStorage.setItem('teslapad_favorites',JSON.stringify([...favorites]))}catch(e){}}
+function save(){try{const slim=sources.map(s=>({...s,channels:[]}));localStorage.setItem('teslapad_sources',JSON.stringify(slim))}catch(e){}try{localStorage.setItem('teslapad_favorites',JSON.stringify([...favorites]))}catch(e){}}
+
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('teslapad',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function idbSet(k,v){const db=await idb();return new Promise((res,rej)=>{const t=db.transaction('files','readwrite');t.objectStore('files').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
+async function idbGet(k){const db=await idb();return new Promise((res,rej)=>{const q=db.transaction('files').objectStore('files').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+async function idbDel(k){const db=await idb();return new Promise((res,rej)=>{const t=db.transaction('files','readwrite');t.objectStore('files').delete(k);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
 function key(c){return c.url}
 function show(id){$$('.view').forEach(v=>v.classList.toggle('active',v.id===id));window.scrollTo(0,0);if(id==='channels')renderChannels();if(id==='favorites')renderFavorites();if(id==='sources')renderSources()}
 function esc(s){return String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
@@ -166,7 +171,7 @@ function renderFavorites(){
 function renderSources(){
  $('#sourceList').innerHTML=sources.length?sources.map((s,i)=>`<div class="source"><div><b>${esc(s.name)}</b><small>${esc(s.type)} · ${s.count||0} canali</small></div><div><button class="btn" data-reload="${i}">Ricarica</button> <button class="btn danger" data-delete="${i}">Elimina</button></div></div>`).join(''):'<div class="notice">Nessuna fonte personale aggiunta. Sono attivi solo i contenuti demo.</div>';
  $$('[data-reload]').forEach(b=>b.onclick=()=>loadSource(sources[+b.dataset.reload],true));
- $$('[data-delete]').forEach(b=>b.onclick=()=>{sources.splice(+b.dataset.delete,1);save();rebuild();renderSources()});
+ $$('[data-delete]').forEach(b=>b.onclick=async()=>{const [gone]=sources.splice(+b.dataset.delete,1);if(gone&&gone.fileId)await idbDel(gone.fileId).catch(()=>{});save();rebuild();renderSources()});
 }
 function rebuild(){channels=[...demo,...sources.flatMap(s=>s.channels||[])];updateCount()}
 function updateCount(){$('#count').textContent=channels.length+' canali disponibili'}
@@ -194,7 +199,7 @@ async function fetchPlaylist(url){
 }
 async function loadSource(source,announce=false){
  try{
-  const list=await fetchPlaylist(source.url);source.channels=list;source.count=list.length;save();rebuild();renderSources();renderChannels();
+  const list=source.fileId?parseM3U(await idbGet(source.fileId)||''):await fetchPlaylist(source.url);source.channels=list;source.count=list.length;save();rebuild();renderSources();renderChannels();
   if(announce)message(`Fonte "${source.name}" caricata: ${list.length} canali.`);
   return list;
  }catch(e){message(`Non riesco a leggere "${source.name}": ${e.message}.`,true);throw e}
@@ -204,7 +209,7 @@ async function addSource(source){const i=sources.findIndex(s=>s.url&&s.url===sou
 $('#proxyUrl').value=localStorage.getItem('teslapad_proxy')||'';$('#proxyToken').value=localStorage.getItem('teslapad_proxy_token')||'';
 $('#saveProxy').onclick=()=>{localStorage.setItem('teslapad_proxy',$('#proxyUrl').value.trim());localStorage.setItem('teslapad_proxy_token',$('#proxyToken').value.trim());message('Proxy personale salvato. Ora ricarica la fonte Xtream/M3U.')};
 $('#m3uForm').onsubmit=async e=>{e.preventDefault();await addSource({name:$('#m3uName').value.trim(),type:'M3U',url:$('#m3uUrl').value.trim(),channels:[],count:0})};
-$('#m3uFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const list=parseM3U(await f.text());const s={name:f.name,type:'File M3U',url:'',channels:list,count:list.length};sources.push(s);save();rebuild();message(`File caricato: ${list.length} canali.`);renderSources()};
+$('#m3uFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const text=await f.text();const list=parseM3U(text);const fileId='file-'+Date.now();await idbSet(fileId,text);const s={name:f.name,type:'File M3U',url:'',fileId,channels:list,count:list.length};sources.push(s);save();rebuild();message(`File caricato e salvato in questo browser: ${list.length} canali.`);renderSources()};
 $('#xtreamForm').onsubmit=async e=>{e.preventDefault();const server=$('#xServer').value.trim().replace(/\/$/,'');const u=encodeURIComponent($('#xUser').value.trim()),p=encodeURIComponent($('#xPass').value);const url=`${server}/get.php?username=${u}&password=${p}&type=m3u_plus&output=m3u8`;await addSource({name:$('#xName').value.trim(),type:'Xtream',url,channels:[],count:0})};
 
 function play(c){
@@ -250,6 +255,6 @@ document.addEventListener('pointerdown',()=>{autoFullscreen()},{once:true});
 document.addEventListener('keydown',()=>{autoFullscreen()},{once:true});
 function tick(){const d=new Date(),h=d.getHours();$('#greeting').textContent=(h<12?'Buongiorno':h<18?'Buon pomeriggio':'Buonasera')+', Michele';$('#time').textContent=d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});$('#date').textContent=d.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})}
 tick();setInterval(tick,30000);rebuild();renderChannels();renderFavorites();renderSources();
-sources.filter(s=>s.url&&!(s.channels||[]).length).forEach(s=>loadSource(s).catch(()=>{}));
+sources.filter(s=>(s.url||s.fileId)&&!(s.channels||[]).length).forEach(s=>loadSource(s).catch(()=>{}));
 </script>
 </body></html>
