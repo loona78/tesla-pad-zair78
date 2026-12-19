@@ -53,9 +53,11 @@ footer{padding:18px 28px;color:#7f95ab;display:flex;justify-content:space-betwee
   <section id="home" class="view active">
     <div class="hero"><div><h1 id="greeting">Buonasera, Michele</h1></div><div class="badge">Model 3 · ZAIR78</div></div>
     <div class="grid">
-      <button class="tile wide" data-open="channels" data-filter="Tutti"><span class="tag">LIVE</span><div class="icon">▣</div><h2>TV in diretta</h2><p>Canali dalle tue fonti e contenuti demo</p></button>
+      <button class="tile wide" data-open="channels" data-section="live"><span class="tag">LIVE</span><div class="icon">📺</div><h2>TV in diretta</h2><p>Canali live dalle tue fonti</p></button>
+      <button class="tile" data-open="channels" data-section="film"><span class="tag">VOD</span><div class="icon">🎬</div><h2>Film</h2><p>Cinema e film on demand</p></button>
+      <button class="tile" data-open="channels" data-section="series"><span class="tag">VOD</span><div class="icon">🍿</div><h2>Serie TV</h2><p>Serie, stagioni ed episodi</p></button>
       <button class="tile red" id="youtubeTile"><div class="icon">▶</div><h2>YouTube</h2><p>Video e musica</p></button>
-      <button class="tile green" data-open="channels" data-filter="Radio"><div class="icon">♫</div><h2>Radio</h2><p>Stazioni in streaming</p></button>
+      <button class="tile green" data-open="channels" data-section="radio"><div class="icon">♫</div><h2>Radio</h2><p>Stazioni in streaming</p></button>
       <button class="tile" data-open="favorites"><span class="tag">★</span><div class="icon">★</div><h2>Preferiti</h2><p>Accesso rapido ai tuoi canali</p></button>
       <button class="tile" data-open="sources"><div class="icon">⚙</div><h2>Fonti</h2><p>Aggiungi M3U o Xtream</p></button>
       <button class="tile fullscreen" id="fullscreenTile"><span class="tag">PADDONE</span><div class="icon">⛶</div><h2>Schermo intero</h2><p>Massimizza Tesla Pad sul paddone</p></button>
@@ -127,7 +129,7 @@ const demo=[
 ];
 let sources=JSON.parse(localStorage.getItem('teslapad_sources')||'[]');
 let favorites=new Set(JSON.parse(localStorage.getItem('teslapad_favorites')||'[]'));
-let channels=[...demo], activeFilter='Tutti', current=null, hls=null;
+let channels=[...demo], activeFilter='Tutti', activeSection='live', current=null, hls=null;
 
 function save(){try{const slim=sources.map(s=>({...s,channels:[]}));localStorage.setItem('teslapad_sources',JSON.stringify(slim))}catch(e){}try{localStorage.setItem('teslapad_favorites',JSON.stringify([...favorites]))}catch(e){}}
 
@@ -136,6 +138,8 @@ async function idbSet(k,v){const db=await idb();return new Promise((res,rej)=>{c
 async function idbGet(k){const db=await idb();return new Promise((res,rej)=>{const q=db.transaction('files').objectStore('files').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
 async function idbDel(k){const db=await idb();return new Promise((res,rej)=>{const t=db.transaction('files','readwrite');t.objectStore('files').delete(k);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
 function key(c){return c.url}
+function sectionOf(c){const t=((c.group||'')+' '+(c.name||'')+' '+(c.url||'')).toLowerCase();if(/radio|somafm/.test(t))return'radio';if(/serie|series|season|stagione|episod|\bs\d{1,2}e\d{1,3}\b|\d+x\d+/.test(t))return'series';if(/film|movie|vod|cinema|\.mp4($|\?)/.test(t))return'film';return'live'}
+function sectionTitle(){return{live:'TV in diretta',film:'Film',series:'Serie TV',radio:'Radio'}[activeSection]}
 function show(id){$$('.view').forEach(v=>v.classList.toggle('active',v.id===id));window.scrollTo(0,0);if(id==='channels')renderChannels();if(id==='favorites')renderFavorites();if(id==='sources')renderSources()}
 function esc(s){return String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
 function card(c){
@@ -150,15 +154,15 @@ function bindCards(root){
  root.querySelectorAll('[data-fav]').forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.fav;favorites.has(k)?favorites.delete(k):favorites.add(k);save();renderChannels();renderFavorites()});
 }
 function renderFilters(){
- const groups=['Tutti',...new Set(channels.map(c=>c.group||'Canali'))];
+ const inSection=channels.filter(c=>sectionOf(c)===activeSection);const groups=['Tutti',...new Set(inSection.map(c=>c.group||'Canali'))];
  $('#filters').innerHTML=groups.map(g=>`<button class="chip ${g===activeFilter?'active':''}" data-group="${esc(g)}">${esc(g)}</button>`).join('');
  $$('#filters .chip').forEach(b=>b.onclick=()=>{activeFilter=b.dataset.group;renderChannels()});
 }
 function renderChannels(){
  renderFilters();
  const q=$('#search').value.trim().toLowerCase();
- const list=channels.filter(c=>(activeFilter==='Tutti'||c.group===activeFilter)&&(!q||(c.name+' '+c.group).toLowerCase().includes(q)));
- $('#channelsTitle').textContent=activeFilter==='Tutti'?'TV in diretta':activeFilter;
+ const list=channels.filter(c=>sectionOf(c)===activeSection&&(activeFilter==='Tutti'||c.group===activeFilter)&&(!q||(c.name+' '+c.group).toLowerCase().includes(q)));
+ $('#channelsTitle').textContent=activeFilter==='Tutti'?sectionTitle():sectionTitle()+' · '+activeFilter;
  const shown=list.slice(0,240);
  $('#channelGrid').innerHTML=list.length?shown.map(card).join('')+(list.length>shown.length?`<div class="empty"><h2>${list.length} canali</h2><p>Mostro i primi ${shown.length}: usa ricerca o categorie per trovare gli altri.</p></div>`:''):'<div class="empty"><h2>Nessun canale</h2><p>Aggiungi una fonte M3U o Xtream, oppure cambia ricerca.</p></div>';
  bindCards($('#channelGrid'));updateCount();
@@ -174,7 +178,7 @@ function renderSources(){
  $$('[data-delete]').forEach(b=>b.onclick=async()=>{const [gone]=sources.splice(+b.dataset.delete,1);if(gone&&gone.fileId)await idbDel(gone.fileId).catch(()=>{});save();rebuild();renderSources()});
 }
 function rebuild(){channels=[...demo,...sources.flatMap(s=>s.channels||[])];updateCount()}
-function updateCount(){$('#count').textContent=channels.length+' canali disponibili'}
+function updateCount(){const n={live:0,film:0,series:0,radio:0};channels.forEach(c=>n[sectionOf(c)]++);$('#count').textContent=`TV ${n.live} · Film ${n.film} · Serie ${n.series}`}
 function parseM3U(text,fallbackGroup='Canali'){
  const lines=text.split(/\r?\n/),out=[];let meta=null;
  for(const raw of lines){const line=raw.trim();if(!line)continue;
@@ -245,7 +249,7 @@ $('#playerFav').onclick=()=>{if(!current)return;const k=key(current);favorites.h
 async function fullscreen(el=document.documentElement){try{if(document.fullscreenElement)await document.exitFullscreen();else await el.requestFullscreen()}catch(e){}}
 $('#fullscreenTile').onclick=()=>fullscreen();$('#playerFull').onclick=()=>fullscreen($('#player'));
 $('#youtubeTile').onclick=()=>window.open('https://www.youtube.com/','_blank');
-$$('[data-open]').forEach(b=>b.onclick=()=>{if(b.dataset.filter)activeFilter=b.dataset.filter;show(b.dataset.open)});
+$$('[data-open]').forEach(b=>b.onclick=()=>{if(b.dataset.section){activeSection=b.dataset.section;activeFilter='Tutti'}show(b.dataset.open)});
 $$('[data-home]').forEach(b=>b.onclick=()=>show('home'));
 $('#search').oninput=()=>{if(!$('#channels').classList.contains('active'))show('channels');else renderChannels()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#player').classList.contains('open'))closePlayer()});
